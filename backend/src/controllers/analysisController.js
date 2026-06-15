@@ -7,7 +7,7 @@ const startAnalysis = async (req, res) => {
   let analyseId;
   try {
     const r = await pool.query(
-      `INSERT INTO analyse (url_analysee, statut) VALUES ($1, 'en_cours') RETURNING id_analyse`,
+      `INSERT INTO analyses (url_analysee, statut) VALUES ($1, 'en_cours') RETURNING id_analyse`,
       [url]
     );
     analyseId = r.rows[0].id_analyse;
@@ -22,7 +22,7 @@ const startAnalysis = async (req, res) => {
     .catch(async (err) => {
       console.error('Erreur analyse:', err.message);
       await pool.query(
-        `UPDATE analyse SET statut = 'erreur' WHERE id_analyse = $1`,
+        `UPDATE analyses SET statut = 'erreur' WHERE id_analyse = $1`,
         [analyseId]
       );
     });
@@ -37,7 +37,7 @@ const saveResults = async (analyseId, data) => {
     const scoreGlobal = Math.round(axesValues.reduce((a, b) => a + b, 0) / axesValues.length);
 
     await client.query(
-      `UPDATE analyse
+      `UPDATE analyses
           SET score_global = $1, statut = 'terminee',
               titre_page = $2, description_meta = $3
         WHERE id_analyse = $4`,
@@ -90,7 +90,7 @@ const saveResults = async (analyseId, data) => {
 const getAnalysis = async (req, res) => {
   const { id } = req.params;
   try {
-    const analyseRes = await pool.query(`SELECT * FROM analyse WHERE id_analyse = $1`, [id]);
+    const analyseRes = await pool.query(`SELECT * FROM analyses WHERE id_analyse = $1`, [id]);
     if (!analyseRes.rows.length) return res.status(404).json({ error: 'Analyse introuvable' });
 
     const [llms, axes, recos, kws] = await Promise.all([
@@ -115,7 +115,7 @@ const listAnalyses = async (_req, res) => {
   try {
     const result = await pool.query(
       `SELECT id_analyse, url_analysee, date_analyse, score_global, statut
-         FROM analyse ORDER BY date_analyse DESC LIMIT 20`
+         FROM analyses ORDER BY date_analyse DESC LIMIT 20`
     );
     res.json({ analyses: result.rows });
   } catch (err) {

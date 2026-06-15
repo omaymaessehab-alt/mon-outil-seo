@@ -4,7 +4,7 @@ const path = require('path');
 const runPythonAnalysis = (url) => {
   return new Promise((resolve, reject) => {
     const pythonBin  = process.env.PYTHON_PATH || 'python3';
-    const scriptPath = path.join(__dirname, '../../../../python/main.py');
+    const scriptPath = path.join(__dirname, '../../../python/main.py');
 
     const proc = spawn(pythonBin, [scriptPath, url], {
       env: { ...process.env },
