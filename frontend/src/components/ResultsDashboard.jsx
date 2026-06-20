@@ -21,7 +21,7 @@ const LLM_META = {
 
 const scoreColor = (s) => s >= 70 ? '#22c55e' : s >= 45 ? '#eab308' : '#ef4444';
 
-export default function ResultsDashboard({ data, onReset }) {
+export default function ResultsDashboard({ data, onReset, onHistory }) {
   const dashRef = useRef(null);
   const { analyse, scores, recommandations, mots_cles } = data;
 
@@ -71,6 +71,18 @@ export default function ResultsDashboard({ data, onReset }) {
           <div className="flex-1 min-w-0 hidden sm:block">
             <p className="text-xs text-slate-500 truncate">{analyse.url_analysee}</p>
           </div>
+          {onHistory && (
+            <button
+              onClick={onHistory}
+              className="flex items-center gap-2 text-slate-400 hover:text-slate-200 transition-colors text-sm"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span className="hidden sm:inline">Historique</span>
+            </button>
+          )}
           <button
             onClick={handleExportPDF}
             className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium px-4 py-2 rounded-xl transition-colors"

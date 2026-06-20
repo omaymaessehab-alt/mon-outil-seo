@@ -1,4 +1,4 @@
-"""Génération de recommandations GEO (IA ou règles métier)."""
+"""Génération de recommandations GEO (IA Claude ou règles métier)."""
 import os
 import json
 import logging
@@ -14,6 +14,10 @@ BANK = {
                 "Les LLMs priorisent fortement les sources qui citent des données vérifiables et quantifiées. "
                 "Ajoutez une section 'Sources' avec des liens vers des publications reconnues."
             ),
+            "action_concrete": (
+                "Ajoutez une section 'Chiffres clés' avec 5 statistiques sourcées et créez "
+                "une bibliographie avec liens externes en bas de vos pages principales."
+            ),
             "priorite": "elevee", "impact": "eleve", "axe": "citations",
         },
         {
@@ -22,6 +26,10 @@ BANK = {
                 "Ajoutez une section FAQ en bas de vos contenus clés en répondant directement aux questions fréquentes de votre audience. "
                 "Utilisez le balisage FAQPage Schema.org pour faciliter l'extraction par les LLMs. "
                 "Chaque réponse doit être concise (2-3 phrases) et factuelle."
+            ),
+            "action_concrete": (
+                "Rédigez une FAQ de 5 à 10 questions-réponses et ajoutez le schema JSON-LD "
+                "FAQPage sur toutes vos pages de contenu clés."
             ),
             "priorite": "elevee", "impact": "eleve", "axe": "citations",
         },
@@ -34,6 +42,10 @@ BANK = {
                 "Complétez votre page 'À propos' avec l'histoire de l'entreprise, les chiffres clés et les partenaires reconnus. "
                 "Les LLMs évaluent ces signaux pour estimer la crédibilité de la source."
             ),
+            "action_concrete": (
+                "Rédigez une page 'Auteur' avec photo, biographie de 200 mots, certifications et liens "
+                "vers vos profils LinkedIn et publications externes."
+            ),
             "priorite": "elevee", "impact": "eleve", "axe": "autorite",
         },
         {
@@ -42,6 +54,10 @@ BANK = {
                 "Obtenez des backlinks provenant de médias sectoriels et de publications académiques reconnus par les LLMs. "
                 "Publiez des articles invités sur des plateformes à haute autorité. "
                 "Créez des études originales ou des infographies qui incitent naturellement à la citation."
+            ),
+            "action_concrete": (
+                "Identifiez 10 sites à haute autorité dans votre secteur et soumettez une proposition "
+                "d'article invité à 3 d'entre eux cette semaine."
             ),
             "priorite": "moyenne", "impact": "eleve", "axe": "autorite",
         },
@@ -52,7 +68,11 @@ BANK = {
             "description": (
                 "Implémentez datePublished et dateModified dans votre JSON-LD ainsi que les balises "
                 "article:published_time et article:modified_time dans vos meta. "
-                "Cela permet aux LLMs d'évaluer précisément la fraîcheur et de prioriser votre contenu dans leurs réponses."
+                "Cela permet aux LLMs d'évaluer précisément la fraîcheur et de prioriser votre contenu."
+            ),
+            "action_concrete": (
+                "Ajoutez les balises datePublished et dateModified en JSON-LD dans la section "
+                "<head> de toutes vos pages de contenu éditorial."
             ),
             "priorite": "elevee", "impact": "moyen", "axe": "fraicheur",
         },
@@ -62,6 +82,10 @@ BANK = {
                 "Établissez un cycle de révision trimestriel pour vos 10 contenus les plus importants. "
                 "Actualisez les statistiques, ajoutez les nouvelles études de l'année et signalez la date de mise à jour. "
                 "Les LLMs pénalisent fortement les contenus non mis à jour depuis plus de 18 mois."
+            ),
+            "action_concrete": (
+                "Créez un tableau de suivi (Google Sheets ou Notion) et planifiez la révision "
+                "de vos 5 articles les plus visités pour le mois prochain."
             ),
             "priorite": "moyenne", "impact": "eleve", "axe": "fraicheur",
         },
@@ -74,6 +98,10 @@ BANK = {
                 "FAQPage pour les FAQ, Organization sur la page d'accueil, Product pour vos offres. "
                 "Le format JSON-LD est recommandé par Google et directement interprétable par les LLMs."
             ),
+            "action_concrete": (
+                "Installez un plugin Schema.org ou ajoutez manuellement les types JSON-LD Article "
+                "et Organization sur vos pages clés, puis validez via le Rich Results Test de Google."
+            ),
             "priorite": "elevee", "impact": "eleve", "axe": "schema",
         },
         {
@@ -82,6 +110,10 @@ BANK = {
                 "Assurez-vous que toutes vos pages ont og:title, og:description, og:image et twitter:card correctement remplis. "
                 "Ces métadonnées aident les moteurs génératifs à comprendre le contexte et la valeur de vos pages. "
                 "Testez vos implémentations via le Rich Results Test de Google."
+            ),
+            "action_concrete": (
+                "Auditez vos balises OG avec le Sharing Debugger de Facebook et corrigez "
+                "toutes les pages sans og:image ou og:description."
             ),
             "priorite": "moyenne", "impact": "moyen", "axe": "schema",
         },
@@ -94,6 +126,10 @@ BANK = {
                 "Mentionnez les années d'expérience, les clients notables et les chiffres de résultats obtenus. "
                 "Les LLMs accordent un poids très élevé aux signaux E-E-A-T pour valider la citabilité d'une source."
             ),
+            "action_concrete": (
+                "Créez une section 'Nos résultats' avec 3 études de cas chiffrées, "
+                "des témoignages clients avec nom complet et entreprise, et vos certifications officielles."
+            ),
             "priorite": "elevee", "impact": "eleve", "axe": "eeat",
         },
         {
@@ -103,6 +139,10 @@ BANK = {
                 "Affichez les informations de contact (adresse, téléphone, email) sur toutes les pages. "
                 "Ces signaux de confiance sont des indicateurs E-E-A-T évalués par les modèles génératifs."
             ),
+            "action_concrete": (
+                "Rédigez une page Mentions légales complète, affichez vos coordonnées dans "
+                "le footer et ajoutez un lien 'Contact' visible dans la navigation principale."
+            ),
             "priorite": "moyenne", "impact": "moyen", "axe": "eeat",
         },
     ],
@@ -111,7 +151,7 @@ BANK = {
 
 def generate_recommendations(scores: dict, signaux: dict, url: str) -> list[dict]:
     api_key = os.environ.get("ANTHROPIC_API_KEY", "")
-    if api_key and api_key not in ("your_anthropic_api_key_here", "your_key_here"):
+    if api_key and api_key not in ("your_anthropic_api_key_here", "your_key_here", ""):
         try:
             return _ai_recommendations(scores, signaux, url, api_key)
         except Exception as e:
@@ -143,12 +183,13 @@ SCORES PAR AXE:
 SCORES PAR LLM:
 {llm_txt}
 
-Réponds UNIQUEMENT en JSON valide:
+Réponds UNIQUEMENT en JSON valide (sans markdown) :
 {{
   "recommandations": [
     {{
-      "titre": "...",
-      "description": "... (2-3 phrases concrètes et actionnables)",
+      "titre": "Titre court et actionnable",
+      "description": "2-3 phrases expliquant pourquoi c'est important et comment l'implémenter.",
+      "action_concrete": "1 phrase d'action immédiate très précise et faisable.",
       "priorite": "elevee|moyenne|faible",
       "impact": "eleve|moyen|faible",
       "axe": "citations|autorite|fraicheur|schema|eeat"
@@ -160,7 +201,7 @@ Priorise les axes avec les scores les plus faibles. Sois très précis et action
 
     msg = client.messages.create(
         model="claude-sonnet-4-6",
-        max_tokens=1500,
+        max_tokens=2000,
         messages=[{"role": "user", "content": prompt}],
     )
 

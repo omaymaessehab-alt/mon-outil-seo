@@ -1,4 +1,5 @@
--- GEO Analyzer - Schéma de base de données PostgreSQL
+-- GEO Analyzer — Schéma PostgreSQL
+-- Pour une base existante, exécuter : ALTER TABLE recommandation ADD COLUMN IF NOT EXISTS action_concrete TEXT;
 
 CREATE TABLE IF NOT EXISTS analyses (
     id_analyse    SERIAL PRIMARY KEY,
@@ -34,16 +35,17 @@ CREATE TABLE IF NOT EXISTS score_axe (
 );
 
 CREATE TABLE IF NOT EXISTS recommandation (
-    id_reco       SERIAL PRIMARY KEY,
-    id_analyse    INTEGER REFERENCES analyses(id_analyse) ON DELETE CASCADE,
-    priorite      VARCHAR(20) NOT NULL
-                  CHECK (priorite IN ('faible', 'moyenne', 'elevee')),
-    titre         TEXT NOT NULL,
-    description   TEXT NOT NULL,
-    impact_estime VARCHAR(20) CHECK (impact_estime IN ('faible', 'moyen', 'eleve')),
-    axe_concerne  VARCHAR(50),
-    ordre         INTEGER DEFAULT 1,
-    created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    id_reco         SERIAL PRIMARY KEY,
+    id_analyse      INTEGER REFERENCES analyses(id_analyse) ON DELETE CASCADE,
+    priorite        VARCHAR(20) NOT NULL
+                    CHECK (priorite IN ('faible', 'moyenne', 'elevee')),
+    titre           TEXT NOT NULL,
+    description     TEXT NOT NULL,
+    action_concrete TEXT,
+    impact_estime   VARCHAR(20) CHECK (impact_estime IN ('faible', 'moyen', 'eleve')),
+    axe_concerne    VARCHAR(50),
+    ordre           INTEGER DEFAULT 1,
+    created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS mot_cle (

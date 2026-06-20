@@ -10,6 +10,8 @@ const validate = (req, res, next) => {
   next();
 };
 
+const validId = [param('id').isInt({ min: 1 }).withMessage('ID invalide')];
+
 router.post(
   '/analyze',
   [
@@ -22,13 +24,10 @@ router.post(
   analysisController.startAnalysis
 );
 
-router.get(
-  '/analysis/:id',
-  [param('id').isInt({ min: 1 }).withMessage('ID invalide')],
-  validate,
-  analysisController.getAnalysis
-);
-
 router.get('/analyses', analysisController.listAnalyses);
+
+router.get('/analysis/:id', validId, validate, analysisController.getAnalysis);
+
+router.delete('/analyses/:id', validId, validate, analysisController.deleteAnalysis);
 
 module.exports = router;

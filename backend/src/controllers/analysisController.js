@@ -65,9 +65,9 @@ const saveResults = async (analyseId, data) => {
       const r = data.recommandations[i];
       await client.query(
         `INSERT INTO recommandation
-           (id_analyse, priorite, titre, description, impact_estime, axe_concerne, ordre)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [analyseId, r.priorite, r.titre, r.description, r.impact, r.axe, i + 1]
+           (id_analyse, priorite, titre, description, action_concrete, impact_estime, axe_concerne, ordre)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [analyseId, r.priorite, r.titre, r.description, r.action_concrete || null, r.impact, r.axe, i + 1]
       );
     }
 
@@ -95,17 +95,17 @@ const getAnalysis = async (req, res) => {
     if (!analyseRes.rows.length) return res.status(404).json({ error: 'Analyse introuvable' });
 
     const [llms, axes, recos, kws] = await Promise.all([
-      pool.query(`SELECT * FROM score_llm WHERE id_analyse = $1 ORDER BY llm_type`, [id]),
-      pool.query(`SELECT * FROM score_axe WHERE id_analyse = $1 ORDER BY axe_type`, [id]),
+      pool.query(`SELECT * FROM score_llm  WHERE id_analyse = $1 ORDER BY llm_type`, [id]),
+      pool.query(`SELECT * FROM score_axe  WHERE id_analyse = $1 ORDER BY axe_type`, [id]),
       pool.query(`SELECT * FROM recommandation WHERE id_analyse = $1 ORDER BY ordre`, [id]),
-      pool.query(`SELECT * FROM mot_cle WHERE id_analyse = $1 ORDER BY pertinence DESC LIMIT 20`, [id]),
+      pool.query(`SELECT * FROM mot_cle   WHERE id_analyse = $1 ORDER BY pertinence DESC LIMIT 20`, [id]),
     ]);
 
     res.json({
-      analyse: analyseRes.rows[0],
-      scores: { llms: llms.rows, axes: axes.rows },
+      analyse:       analyseRes.rows[0],
+      scores:        { llms: llms.rows, axes: axes.rows },
       recommandations: recos.rows,
-      mots_cles: kws.rows,
+      mots_cles:     kws.rows,
     });
   } catch (err) {
     res.status(500).json({ error: 'Erreur récupération analyse', details: err.message });
@@ -115,8 +115,15 @@ const getAnalysis = async (req, res) => {
 const listAnalyses = async (_req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id_analyse, url_analysee, date_analyse, score_global, statut
-         FROM analyses ORDER BY date_analyse DESC LIMIT 20`
+      `SELECT
+         a.id_analyse, a.url_analysee, a.date_analyse, a.score_global, a.statut, a.titre_page,
+         json_object_agg(sl.llm_type, sl.score_valeur)
+           FILTER (WHERE sl.llm_type IS NOT NULL) AS llm_scores
+       FROM analyses a
+       LEFT JOIN score_llm sl ON sl.id_analyse = a.id_analyse
+       GROUP BY a.id_analyse
+       ORDER BY a.date_analyse DESC
+       LIMIT 50`
     );
     res.json({ analyses: result.rows });
   } catch (err) {
@@ -124,4 +131,18 @@ const listAnalyses = async (_req, res) => {
   }
 };
 
-module.exports = { startAnalysis, getAnalysis, listAnalyses };
+const deleteAnalysis = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const r = await pool.query(
+      'DELETE FROM analyses WHERE id_analyse = $1 RETURNING id_analyse',
+      [id]
+    );
+    if (!r.rowCount) return res.status(404).json({ error: 'Analyse introuvable' });
+    res.json({ success: true, deleted: parseInt(id) });
+  } catch (err) {
+    res.status(500).json({ error: 'Erreur suppression analyse', details: err.message });
+  }
+};
+
+module.exports = { startAnalysis, getAnalysis, listAnalyses, deleteAnalysis };
