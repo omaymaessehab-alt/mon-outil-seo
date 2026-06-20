@@ -33,7 +33,8 @@ export default function App() {
           setView('results');
         } else if (json.analyse.statut === 'erreur') {
           stopPolling();
-          setError('L\'analyse a échoué. Vérifiez que l\'URL est accessible.');
+          const reason = json.analyse.titre_page;
+          setError(reason || 'L\'analyse a échoué. Vérifiez que l\'URL est accessible et réessayez.');
           setView('home');
         }
       } catch (e) {

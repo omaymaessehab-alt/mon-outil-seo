@@ -8,7 +8,7 @@ from urllib.parse import urljoin, urlparse
 
 logger = logging.getLogger(__name__)
 
-HEADERS = {
+HEADERS_BOT = {
     "User-Agent": (
         "Mozilla/5.0 (compatible; GEOAnalyzer/1.0; +https://geo-analyzer.io/bot) "
         "AppleWebKit/537.36"
@@ -17,13 +17,55 @@ HEADERS = {
     "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
 }
 
+HEADERS_BROWSER = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Connection": "keep-alive",
+    "Upgrade-Insecure-Requests": "1",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-User": "?1",
+    "Cache-Control": "max-age=0",
+}
+
+
+def _fetch(url: str, timeout: int) -> requests.Response:
+    """Tente le scraping avec headers bot, puis browser si 403."""
+    for headers in (HEADERS_BOT, HEADERS_BROWSER):
+        try:
+            resp = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
+            if resp.status_code == 403 and headers is HEADERS_BOT:
+                continue  # réessaie avec les headers browser
+            resp.raise_for_status()
+            return resp
+        except requests.exceptions.SSLError:
+            resp = requests.get(url, headers=headers, timeout=timeout, verify=False, allow_redirects=True)
+            if resp.status_code == 403 and headers is HEADERS_BOT:
+                continue
+            resp.raise_for_status()
+            return resp
+        except requests.exceptions.HTTPError as e:
+            if e.response is not None and e.response.status_code == 403 and headers is HEADERS_BOT:
+                continue
+            code = e.response.status_code if e.response is not None else "?"
+            if code == 403:
+                raise RuntimeError(
+                    f"Le site bloque les accès automatisés (403 Forbidden). "
+                    f"Essayez avec une URL de page spécifique plutôt que la page d'accueil."
+                ) from e
+            raise RuntimeError(f"Erreur HTTP {code} lors du scraping de {url}") from e
+    raise RuntimeError(f"Accès refusé (403 Forbidden) sur {url}")
+
 
 def scrape_url(url: str, timeout: int = 15) -> dict:
-    try:
-        resp = requests.get(url, headers=HEADERS, timeout=timeout, allow_redirects=True)
-        resp.raise_for_status()
-    except requests.exceptions.SSLError:
-        resp = requests.get(url, headers=HEADERS, timeout=timeout, verify=False, allow_redirects=True)
+    resp = _fetch(url, timeout)
 
     soup = BeautifulSoup(resp.text, "lxml")
 

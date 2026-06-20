@@ -21,9 +21,10 @@ const startAnalysis = async (req, res) => {
     .then((data) => saveResults(analyseId, data))
     .catch(async (err) => {
       console.error('Erreur analyse:', err.message);
+      const msg = err.message.replace(/Python exit \d+: /, '').slice(0, 500);
       await pool.query(
-        `UPDATE analyses SET statut = 'erreur' WHERE id_analyse = $1`,
-        [analyseId]
+        `UPDATE analyses SET statut = 'erreur', titre_page = $2 WHERE id_analyse = $1`,
+        [analyseId, msg]
       );
     });
 };
